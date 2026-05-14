@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>Shopping Cart</title>
+
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+    <h1>Shopping Cart</h1>
+
+    <a href="index.html">
+        <button>Back To Products</button>
+    </a>
+
+    <br><br>
+
+    <div class="products" id="cartItems"></div>
+
+    <h2 id="totalPrice"></h2>
+
+    <button onclick="placeOrder()">
+        Place Order
+    </button>
+
+    <script>
+
+        async function loadCart(){
+
+            const cart = JSON.parse(
+                localStorage.getItem("cart")
+            ) || [];
+
+            const container =
+                document.getElementById("cartItems");
+
+            const totalContainer =
+                document.getElementById("totalPrice");
+
+            container.innerHTML = "";
+
+            let total = 0;
+
+            for(let id of cart){
+
+                const res = await fetch(
+                    `http://localhost:5000/api/products/${id}`
+                );
+
+                const product = await res.json();
+
+                total += product.price;
+
+                container.innerHTML += `
+                
+                    <div class="card">
+
+                        <img src="${product.image}" />
+
+                        <h3>${product.name}</h3>
+
+                        <p>₹${product.price}</p>
+
+                        <button onclick="removeFromCart(${id})">
+                            Remove
+                        </button>
+
+                    </div>
+                `;
+            }
+
+            totalContainer.innerHTML =
+                `Total: ₹${total}`;
+        }
+
+
+        function removeFromCart(id){
+
+            let cart = JSON.parse(
+                localStorage.getItem("cart")
+            ) || [];
+
+            cart = cart.filter(item => item != id);
+
+            localStorage.setItem(
+                "cart",
+                JSON.stringify(cart)
+            );
+
+            loadCart();
+        }
+
+
+        async function placeOrder(){
+
+            const token =
+                localStorage.getItem("token");
+
+            if(!token){
+
+                alert("Please Login First");
+
+                window.location.href =
+                    "login.html";
+
+                return;
+            }
+
+            const cart = JSON.parse(
+                localStorage.getItem("cart")
+            ) || [];
+
+            let total = 0;
+
+            for(let id of cart){
+
+                const res = await fetch(
+                    `http://localhost:5000/api/products/${id}`
+                );
+
+                const product = await res.json();
+
+                total += product.price;
+            }
+
+            const res = await fetch(
+                "http://localhost:5000/api/orders",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type":"application/json",
+                        "Authorization": token
+                    },
+
+                    body: JSON.stringify({
+                        items: JSON.stringify(cart),
+                        total: total
+                    })
+                }
+            );
+
+            const data = await res.json();
+
+            alert(data.message);
+
+            localStorage.removeItem("cart");
+
+            window.location.href =
+                "index.html";
+        }
+
+        loadCart();
+
+    </script>
+
+</body>
+
+</html>

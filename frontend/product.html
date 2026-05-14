@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>Product Details</title>
+
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+    <div id="product"></div>
+
+    <script>
+
+        const params = new URLSearchParams(
+            window.location.search
+        );
+
+        const id = params.get("id");
+
+        async function loadProduct(){
+
+            const res = await fetch(
+                `http://localhost:5000/api/products/${id}`
+            );
+
+            const product = await res.json();
+
+            document.getElementById("product").innerHTML = `
+            
+                <div class="card">
+
+                    <img src="${product.image}" />
+
+                    <h1>${product.name}</h1>
+
+                    <p>${product.description}</p>
+
+                    <h2>₹${product.price}</h2>
+
+                    <button onclick="addToCart(${product.id})">
+                        Add To Cart
+                    </button>
+
+                </div>
+            `;
+        }
+
+        function addToCart(id){
+
+            let cart = JSON.parse(
+                localStorage.getItem("cart")
+            ) || [];
+
+            cart.push(id);
+
+            localStorage.setItem(
+                "cart",
+                JSON.stringify(cart)
+            );
+
+            alert("Added To Cart");
+        }
+
+        loadProduct();
+
+    </script>
+
+</body>
+
+</html>
